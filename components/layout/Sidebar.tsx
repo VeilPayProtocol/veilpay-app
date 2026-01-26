@@ -38,7 +38,7 @@ const navigation = [
   },
   {
     name: "Members",
-    href: "/app/members",
+    href: "/app/org/members",
     icon: Users,
   },
 ];

@@ -1,5 +1,3 @@
-import { Section } from "@/components/ui/Section";
-
 export function Footer() {
   return (
     <footer className="py-12 px-6 border-t border-primary/10">

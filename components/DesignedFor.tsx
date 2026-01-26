@@ -1,7 +1,6 @@
 "use client";
 
 import { Section } from "@/components/ui/Section";
-import { cn } from "@/lib/utils";
 
 const audience = [
   "DAOs and on-chain organizations",

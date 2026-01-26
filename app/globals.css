@@ -2,9 +2,9 @@
 
 :root {
   /* Brand Palette */
-  --veil-bg: hsl(203deg 58% 92%);
-  --veil-text: hsl(201deg 61% 12%);
-  --veil-accent: hsl(201deg 61% 12%);
+  --veil-bg: #e1eff7;
+  --veil-text: #0c2633;
+  --veil-accent: #036678;
 
   /* Tailwind mappings */
   --background: var(--veil-bg);

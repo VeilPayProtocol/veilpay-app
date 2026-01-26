@@ -3,12 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import {
   LayoutDashboard,
   Wallet,
   Building2,
   Users,
   FileText,
+  Shield,
 } from "lucide-react";
 
 const navigation = [
@@ -43,45 +47,55 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="fixed left-0 top-0 z-40 h-screen w-64 bg-white border-r border-primary/10">
+    <aside className="fixed left-0 top-0 z-40 h-screen w-64 bg-sidebar border-r border-sidebar-border flex flex-col">
       {/* Logo */}
-      <div className="flex h-16 items-center gap-3 px-6 border-b border-primary/10">
-        <div className="w-8 h-8 rounded-lg bg-[#036678] flex items-center justify-center">
-          <span className="text-white font-bold text-sm">V</span>
+      <div className="flex h-16 items-center gap-3 px-6">
+        <div className="size-8 rounded-lg bg-primary flex items-center justify-center">
+          <Shield className="size-4 text-primary-foreground" />
         </div>
-        <span className="font-semibold text-lg text-primary">VeilPay</span>
+        <span className="font-semibold text-lg text-sidebar-foreground">VeilPay</span>
       </div>
 
+      <Separator />
+
       {/* Navigation */}
-      <nav className="p-4 space-y-1">
+      <nav className="flex-1 p-3 space-y-1">
         {navigation.map((item) => {
           const isActive =
             pathname === item.href ||
             (item.href !== "/app" && pathname.startsWith(item.href));
 
           return (
-            <Link
+            <Button
               key={item.name}
-              href={item.href}
+              variant={isActive ? "secondary" : "ghost"}
               className={cn(
-                "flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200",
-                isActive
-                  ? "bg-[#036678]/10 text-[#036678]"
-                  : "text-primary/60 hover:bg-primary/5 hover:text-primary"
+                "w-full justify-start gap-3 h-10",
+                isActive && "bg-sidebar-accent text-sidebar-accent-foreground"
               )}
+              asChild
             >
-              <item.icon className="w-5 h-5" />
-              {item.name}
-            </Link>
+              <Link href={item.href}>
+                <item.icon className="size-4" />
+                {item.name}
+              </Link>
+            </Button>
           );
         })}
       </nav>
 
       {/* Bottom section */}
-      <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-primary/10">
-        <div className="px-4 py-3 rounded-xl bg-[#036678]/5">
-          <p className="text-xs font-medium text-[#036678]">Devnet</p>
-          <p className="text-xs text-primary/50 mt-1">Solana Privacy Hackathon</p>
+      <div className="p-3 mt-auto">
+        <Separator className="mb-3" />
+        <div className="px-3 py-3 rounded-lg bg-sidebar-accent">
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="text-xs font-medium">
+              Devnet
+            </Badge>
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">
+            Solana Privacy Hackathon
+          </p>
         </div>
       </div>
     </aside>

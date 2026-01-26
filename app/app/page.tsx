@@ -1,9 +1,26 @@
 "use client";
 
 import { useWallet } from "@solana/wallet-adapter-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
-import { Wallet, Building2, Users, ArrowUpRight, Shield, Eye } from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Wallet,
+  Building2,
+  Users,
+  ArrowUpRight,
+  Shield,
+  Eye,
+  Activity,
+} from "lucide-react";
 import Link from "next/link";
 
 export default function DashboardPage() {
@@ -12,13 +29,11 @@ export default function DashboardPage() {
   if (!connected) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <div className="w-16 h-16 rounded-2xl bg-[#036678]/10 flex items-center justify-center mb-6">
-          <Wallet className="w-8 h-8 text-[#036678]" />
+        <div className="size-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-6">
+          <Wallet className="size-8 text-primary" />
         </div>
-        <h1 className="text-2xl font-semibold text-primary mb-2">
-          Connect Your Wallet
-        </h1>
-        <p className="text-primary/60 text-center max-w-md mb-6">
+        <h1 className="text-2xl font-semibold mb-2">Connect Your Wallet</h1>
+        <p className="text-muted-foreground text-center max-w-md">
           Connect your Solana wallet to access the VeilPay dashboard and manage
           confidential payroll operations.
         </p>
@@ -31,66 +46,64 @@ export default function DashboardPage() {
       {/* Welcome Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-primary">Overview</h1>
-          <p className="text-primary/60 mt-1">
+          <h1 className="text-2xl font-semibold">Overview</h1>
+          <p className="text-muted-foreground mt-1">
             Welcome back,{" "}
-            <span className="font-mono">
+            <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
               {publicKey?.toBase58().slice(0, 8)}...
-            </span>
+            </code>
           </p>
         </div>
-        <div className="flex gap-3">
-          <Button variant="outline" size="sm">
-            <Eye className="w-4 h-4 mr-2" />
-            View on Explorer
-          </Button>
-        </div>
+        <Button variant="outline" size="sm">
+          <Eye className="size-4" />
+          View on Explorer
+        </Button>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-primary/60">
-              CVCT Balance
-            </CardTitle>
-            <Shield className="w-4 h-4 text-[#036678]" />
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <CardDescription>CVCT Balance</CardDescription>
+              <Shield className="size-4 text-muted-foreground" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-semibold text-primary">
-              <span className="text-primary/30">●●●●●●</span>
+            <div className="text-3xl font-semibold tracking-tight">
+              <span className="text-muted-foreground/50">●●●●●●</span>
             </div>
-            <p className="text-xs text-primary/50 mt-2">
+            <p className="text-xs text-muted-foreground mt-2">
               Encrypted • Connect CVCT account to view
             </p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-primary/60">
-              Organization
-            </CardTitle>
-            <Building2 className="w-4 h-4 text-[#036678]" />
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <CardDescription>Organization</CardDescription>
+              <Building2 className="size-4 text-muted-foreground" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-semibold text-primary">—</div>
-            <p className="text-xs text-primary/50 mt-2">
+            <div className="text-3xl font-semibold tracking-tight">—</div>
+            <p className="text-xs text-muted-foreground mt-2">
               No organization found
             </p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-primary/60">
-              Payroll Members
-            </CardTitle>
-            <Users className="w-4 h-4 text-[#036678]" />
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <CardDescription>Payroll Members</CardDescription>
+              <Users className="size-4 text-muted-foreground" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-semibold text-primary">0</div>
-            <p className="text-xs text-primary/50 mt-2">
+            <div className="text-3xl font-semibold tracking-tight">0</div>
+            <p className="text-xs text-muted-foreground mt-2">
               Active members on payroll
             </p>
           </CardContent>
@@ -98,54 +111,60 @@ export default function DashboardPage() {
       </div>
 
       {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="hover:border-[#036678]/30 transition-colors">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="group hover:border-primary/50 transition-colors">
           <Link href="/app/wallet" className="block">
-            <CardContent className="flex items-center gap-4 py-2">
-              <div className="w-12 h-12 rounded-xl bg-[#036678]/10 flex items-center justify-center">
-                <Wallet className="w-6 h-6 text-[#036678]" />
+            <CardContent className="flex items-center gap-4 pt-6">
+              <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                <Wallet className="size-6 text-primary" />
               </div>
               <div className="flex-1">
-                <h3 className="font-semibold text-primary">Manage Wallet</h3>
-                <p className="text-sm text-primary/60">
+                <CardTitle className="text-base">Manage Wallet</CardTitle>
+                <CardDescription>
                   Deposit, withdraw, or transfer CVCT tokens
-                </p>
+                </CardDescription>
               </div>
-              <ArrowUpRight className="w-5 h-5 text-primary/30" />
+              <ArrowUpRight className="size-5 text-muted-foreground group-hover:text-primary transition-colors" />
             </CardContent>
           </Link>
         </Card>
 
-        <Card className="hover:border-[#036678]/30 transition-colors">
+        <Card className="group hover:border-primary/50 transition-colors">
           <Link href="/app/org" className="block">
-            <CardContent className="flex items-center gap-4 py-2">
-              <div className="w-12 h-12 rounded-xl bg-[#036678]/10 flex items-center justify-center">
-                <Building2 className="w-6 h-6 text-[#036678]" />
+            <CardContent className="flex items-center gap-4 pt-6">
+              <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                <Building2 className="size-6 text-primary" />
               </div>
               <div className="flex-1">
-                <h3 className="font-semibold text-primary">Organization</h3>
-                <p className="text-sm text-primary/60">
+                <CardTitle className="text-base">Organization</CardTitle>
+                <CardDescription>
                   Set up or manage your organization
-                </p>
+                </CardDescription>
               </div>
-              <ArrowUpRight className="w-5 h-5 text-primary/30" />
+              <ArrowUpRight className="size-5 text-muted-foreground group-hover:text-primary transition-colors" />
             </CardContent>
           </Link>
         </Card>
       </div>
 
-      {/* Recent Activity Placeholder */}
+      {/* Recent Activity */}
       <Card>
         <CardHeader>
-          <CardTitle>Recent Activity</CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle>Recent Activity</CardTitle>
+            <Badge variant="secondary">
+              <Activity className="size-3 mr-1" />
+              Live
+            </Badge>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col items-center justify-center py-12 text-center">
-            <div className="w-12 h-12 rounded-full bg-primary/5 flex items-center justify-center mb-4">
-              <Shield className="w-6 h-6 text-primary/30" />
+            <div className="size-12 rounded-full bg-muted flex items-center justify-center mb-4">
+              <Shield className="size-6 text-muted-foreground" />
             </div>
-            <p className="text-primary/60">No recent activity</p>
-            <p className="text-sm text-primary/40 mt-1">
+            <p className="text-muted-foreground">No recent activity</p>
+            <p className="text-sm text-muted-foreground/70 mt-1">
               Your confidential transactions will appear here
             </p>
           </div>

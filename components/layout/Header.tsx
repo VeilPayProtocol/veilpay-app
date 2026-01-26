@@ -2,41 +2,42 @@
 
 import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { Search } from "lucide-react";
 
 export function Header() {
-  const { publicKey } = useWallet();
+  const { publicKey, connected } = useWallet();
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white/80 backdrop-blur-sm border-b border-primary/10">
+    <header className="sticky top-0 z-30 h-16 bg-background/80 backdrop-blur-sm border-b">
       <div className="flex items-center justify-between h-full px-6">
         {/* Search */}
         <div className="relative w-80">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary/40" />
-          <input
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+          <Input
             type="text"
             placeholder="Search..."
-            className="w-full pl-10 pr-4 py-2 text-sm bg-primary/5 border-0 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#036678]/20 placeholder:text-primary/40"
+            className="pl-10 h-9"
           />
         </div>
 
         {/* Right side */}
-        <div className="flex items-center gap-4">
-          {publicKey && (
-            <div className="text-sm text-primary/60">
-              <span className="font-mono">
-                {publicKey.toBase58().slice(0, 4)}...
-                {publicKey.toBase58().slice(-4)}
-              </span>
-            </div>
+        <div className="flex items-center gap-3">
+          {connected && publicKey && (
+            <Badge variant="secondary" className="font-mono text-xs">
+              {publicKey.toBase58().slice(0, 4)}...
+              {publicKey.toBase58().slice(-4)}
+            </Badge>
           )}
           <WalletMultiButton
             style={{
-              backgroundColor: "#036678",
-              borderRadius: "12px",
-              height: "40px",
+              backgroundColor: "hsl(var(--primary))",
+              borderRadius: "var(--radius)",
+              height: "36px",
               fontSize: "14px",
               fontWeight: 500,
+              padding: "0 16px",
             }}
           />
         </div>

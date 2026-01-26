@@ -16,7 +16,7 @@ export function Solution() {
         <h2 className="text-3xl md:text-4xl font-semibold mb-12 tracking-tight">
           How VeilPay works
         </h2>
-        
+
         <div className="space-y-8">
           {solutions.map((item, index) => (
             <motion.div
@@ -25,9 +25,9 @@ export function Solution() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: index * 0.1 }}
-              className="group pl-8 relative border-l-2 border-primary/20 hover:border-primary/50 transition-colors"
+              className="group pl-8 relative border-l-2 border-border hover:border-primary transition-colors"
             >
-              <p className="text-xl md:text-2xl font-light text-primary/90">
+              <p className="text-xl md:text-2xl font-light text-muted-foreground group-hover:text-foreground transition-colors">
                 {item}
               </p>
             </motion.div>

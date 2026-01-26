@@ -24,3 +24,32 @@ body {
   background: var(--background);
   color: var(--foreground);
 }
+
+/* Wallet adapter button overrides */
+.wallet-adapter-button {
+  font-family: var(--font-sans) !important;
+}
+
+.wallet-adapter-modal-wrapper {
+  font-family: var(--font-sans) !important;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--veil-text);
+  opacity: 0.2;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  opacity: 0.3;
+}

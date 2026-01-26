@@ -11,7 +11,7 @@ const solutions = [
 
 export function Solution() {
   return (
-    <Section>
+    <Section id="how-it-works">
       <div className="max-w-3xl">
         <h2 className="text-3xl md:text-4xl font-semibold mb-12 tracking-tight">
           How VeilPay works

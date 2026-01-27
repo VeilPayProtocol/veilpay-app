@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { WalletConnectPrompt } from "@/components/wallet/WalletConnectPrompt";
 
 export default function PayrollPage() {
   const { connected } = useWallet();
@@ -37,15 +38,10 @@ export default function PayrollPage() {
 
   if (!connected) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <div className="size-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-6">
-          <FileText className="size-8 text-primary" />
-        </div>
-        <h1 className="text-2xl font-semibold mb-2">Connect Your Wallet</h1>
-        <p className="text-muted-foreground text-center max-w-md">
-          Connect your Solana wallet to manage payroll.
-        </p>
-      </div>
+      <WalletConnectPrompt
+        description="Connect your Solana wallet to manage payroll."
+        icon={FileText}
+      />
     );
   }
 

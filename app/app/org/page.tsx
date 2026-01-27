@@ -1,6 +1,7 @@
 "use client";
 
 import { useWallet } from "@solana/wallet-adapter-react";
+import { WalletConnectPrompt } from "@/components/wallet/WalletConnectPrompt";
 import {
   Card,
   CardContent,
@@ -30,15 +31,10 @@ export default function OrganizationPage() {
 
   if (!connected) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <div className="size-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-6">
-          <Building2 className="size-8 text-primary" />
-        </div>
-        <h1 className="text-2xl font-semibold mb-2">Connect Your Wallet</h1>
-        <p className="text-muted-foreground text-center max-w-md">
-          Connect your Solana wallet to manage your organization.
-        </p>
-      </div>
+      <WalletConnectPrompt
+        description="Connect your Solana wallet to manage your organization."
+        icon={Building2}
+      />
     );
   }
 

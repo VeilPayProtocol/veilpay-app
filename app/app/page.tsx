@@ -22,22 +22,17 @@ import {
   Activity,
 } from "lucide-react";
 import Link from "next/link";
+import { WalletConnectPrompt } from "@/components/wallet/WalletConnectPrompt";
 
 export default function DashboardPage() {
   const { connected, publicKey } = useWallet();
 
   if (!connected) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <div className="size-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-6">
-          <Wallet className="size-8 text-primary" />
-        </div>
-        <h1 className="text-2xl font-semibold mb-2">Connect Your Wallet</h1>
-        <p className="text-muted-foreground text-center max-w-md">
-          Connect your Solana wallet to access the VeilPay dashboard and manage
-          confidential payroll operations.
-        </p>
-      </div>
+      <WalletConnectPrompt
+        description="Connect your Solana wallet to access the VeilPay dashboard and manage confidential payroll operations."
+        icon={Wallet}
+      />
     );
   }
 

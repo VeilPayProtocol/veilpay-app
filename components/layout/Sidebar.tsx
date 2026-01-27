@@ -50,10 +50,14 @@ export function Sidebar() {
     <aside className="fixed left-0 top-0 z-40 h-screen w-64 bg-sidebar border-r border-sidebar-border flex flex-col">
       {/* Logo */}
       <div className="flex h-16 items-center gap-3 px-6">
-        <div className="size-8 rounded-lg bg-primary flex items-center justify-center">
-          <Shield className="size-4 text-primary-foreground" />
-        </div>
-        <span className="font-semibold text-lg text-sidebar-foreground">VeilPay</span>
+        <Link href="/" className="flex items-center gap-2">
+          <div className="size-8 rounded-lg bg-primary flex items-center justify-center">
+            <Shield className="size-4 text-primary-foreground" />
+          </div>
+          <span className="font-semibold text-lg text-sidebar-foreground">
+            VeilPay
+          </span>
+        </Link>
       </div>
 
       <Separator />
@@ -71,10 +75,9 @@ export function Sidebar() {
               variant={isActive ? "secondary" : "ghost"}
               className={cn(
                 "w-full justify-start gap-3 h-10",
-                isActive && "bg-sidebar-accent text-sidebar-accent-foreground"
+                isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
               )}
-              asChild
-            >
+              asChild>
               <Link href={item.href}>
                 <item.icon className="size-4" />
                 {item.name}

@@ -12,15 +12,17 @@ import { WalletProvider } from "@/providers/WalletProvider";
 export default function Home() {
   return (
     <WalletProvider>
-      <main className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background">
         <LandingHeader />
-        <Hero />
-        <Problem />
-        <Solution />
-        <DesignedFor />
-        <Status />
+        <main>
+          <Hero />
+          <Problem />
+          <Solution />
+          <DesignedFor />
+          <Status />
+        </main>
         <Footer />
-      </main>
+      </div>
     </WalletProvider>
   );
 }

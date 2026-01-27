@@ -13,6 +13,7 @@ import {
   Users,
   FileText,
   Shield,
+  LogOut,
 } from "lucide-react";
 
 const navigation = [
@@ -40,6 +41,11 @@ const navigation = [
     name: "Members",
     href: "/app/org/members",
     icon: Users,
+  },
+  {
+    name: "Exit",
+    href: "/",
+    icon: LogOut,
   },
 ];
 

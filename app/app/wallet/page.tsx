@@ -28,8 +28,10 @@ import {
   Eye,
   EyeOff,
   Coins,
+  Info,
+  Sparkles,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { PublicKey } from "@solana/web3.js";
 import {
   useCvctMint,
@@ -37,6 +39,7 @@ import {
   useCvctOperations,
   useBalanceDecryption,
   useSolBalance,
+  useTestFaucet,
 } from "@/lib/solana/hooks";
 import { encryptAmount } from "@/lib/solana/encryption";
 
@@ -46,6 +49,10 @@ export default function WalletPage() {
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [transferAmount, setTransferAmount] = useState("");
   const [recipientAddress, setRecipientAddress] = useState("");
+  const [backingMintAddress, setBackingMintAddress] = useState(""); // Will be prefilled with user's VPT mint
+
+  // Get user's test faucet state
+  const { mintAddress: testMintAddress, mintExists: testMintExists } = useTestFaucet();
 
   // Use the CVCT hooks
   const {
@@ -54,6 +61,8 @@ export default function WalletPage() {
     exists: cvctMintExists,
     loading: cvctMintLoading,
     refetch: refetchCvctMint,
+    initialize: initializeCvctMint,
+    initializing: initializingMint,
   } = useCvctMint();
 
   const {
@@ -91,6 +100,31 @@ export default function WalletPage() {
     loading: solLoading,
     refetch: refetchSol,
   } = useSolBalance();
+
+  // Prefill backing mint address when user's test mint exists
+  useEffect(() => {
+    if (testMintExists && testMintAddress) {
+      // Always prefill with the test mint address when it exists
+      setBackingMintAddress((current) => {
+        // Only update if empty or if it's a different address
+        if (!current || current !== testMintAddress) {
+          return testMintAddress;
+        }
+        return current;
+      });
+    }
+  }, [testMintExists, testMintAddress]);
+
+  const handleInitializeMint = async () => {
+    if (!backingMintAddress) return;
+    try {
+      const backingMint = new PublicKey(backingMintAddress);
+      await initializeCvctMint(backingMint);
+      setBackingMintAddress("");
+    } catch {
+      // Invalid address
+    }
+  };
 
   const handleInitializeAccount = async () => {
     if (!cvctMintAddress) return;
@@ -197,7 +231,7 @@ export default function WalletPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* SOL Balance Card */}
         <Card>
-          <CardContent className="pt-6">
+          <CardContent>
             <div className="flex items-center justify-between mb-4">
               <span className="text-muted-foreground text-sm font-medium">
                 SOL Balance
@@ -208,7 +242,7 @@ export default function WalletPage() {
               {solLoading ? (
                 <Loader2 className="size-8 animate-spin" />
               ) : (
-                <span>{solBalance}</span>
+                <span>{solBalance} <span className="text-lg text-muted-foreground font-normal">SOL</span></span>
               )}
             </div>
             <p className="text-muted-foreground text-sm">
@@ -217,7 +251,7 @@ export default function WalletPage() {
           </CardContent>
         </Card>
         <Card className="bg-primary text-primary-foreground border-0">
-          <CardContent className="pt-6">
+          <CardContent>
             <div className="flex items-center justify-between mb-4">
               <span className="text-primary-foreground/70 text-sm font-medium">
                 CVCT Balance
@@ -270,7 +304,7 @@ export default function WalletPage() {
         </Card>
 
         <Card>
-          <CardContent className="pt-6">
+          <CardContent>
             <div className="flex items-center justify-between mb-4">
               <span className="text-muted-foreground text-sm font-medium">
                 CVCT Mint
@@ -297,13 +331,152 @@ export default function WalletPage() {
         </Card>
       </div>
 
+      {/* Gentle Reminder - Show when mint or account is missing */}
+      {(!cvctMintExists || !cvctAccountExists) && (
+        <Card className="border-blue-500/30 bg-blue-500/5">
+          <CardContent>
+            <div className="flex items-start gap-4">
+              <div className="size-10 rounded-full bg-blue-500/20 flex items-center justify-center shrink-0">
+                <Info className="size-5 text-blue-600" />
+              </div>
+              <div className="space-y-2">
+                <p className="font-medium text-blue-900 dark:text-blue-100">
+                  Setup Reminder
+                </p>
+                <p className="text-sm text-blue-700 dark:text-blue-200">
+                  {!cvctMintExists && !cvctAccountExists 
+                    ? "To start using CVCT tokens, you need to first create a CVCT Mint, then initialize your CVCT Account. Complete both steps below to enable deposits, withdrawals, and confidential transfers."
+                    : !cvctMintExists
+                    ? "You need to create a CVCT Mint before you can initialize your CVCT Account. Use the form below to get started."
+                    : "Your CVCT Mint is ready! Now initialize your CVCT Account below to start using confidential tokens."
+                  }
+                </p>
+                <div className="flex items-center gap-4 mt-3 text-xs">
+                  <div className="flex items-center gap-1.5">
+                    {cvctMintExists ? (
+                      <CheckCircle className="size-3.5 text-green-600" />
+                    ) : (
+                      <div className="size-3.5 rounded-full border-2 border-blue-400" />
+                    )}
+                    <span className={cvctMintExists ? "text-green-700 dark:text-green-300" : "text-blue-700 dark:text-blue-300"}>
+                      CVCT Mint
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {cvctAccountExists ? (
+                      <CheckCircle className="size-3.5 text-green-600" />
+                    ) : (
+                      <div className="size-3.5 rounded-full border-2 border-blue-400" />
+                    )}
+                    <span className={cvctAccountExists ? "text-green-700 dark:text-green-300" : "text-blue-700 dark:text-blue-300"}>
+                      CVCT Account
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* CVCT Mint Creation */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="size-5" />
+                CVCT Mint
+              </CardTitle>
+              <CardDescription>Create or view your confidential value token mint</CardDescription>
+            </div>
+            {cvctMintExists && (
+              <Badge variant="default" className="bg-green-600">
+                <CheckCircle className="size-3 mr-1" />
+                Active
+              </Badge>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent>
+          {cvctMintExists && cvctMint ? (
+            <div className="flex items-center gap-4 p-4 rounded-lg bg-green-500/10 border border-green-500/20">
+              <div className="size-10 rounded-full bg-green-500/20 flex items-center justify-center">
+                <CheckCircle className="size-5 text-green-600" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-green-900 dark:text-green-100">
+                  CVCT Mint Active
+                </p>
+                <p className="text-sm text-green-700 dark:text-green-200 font-mono truncate">
+                  {cvctMintAddress?.toBase58()}
+                </p>
+                <div className="flex items-center gap-4 mt-1 text-xs text-green-600 dark:text-green-300">
+                  <span>Decimals: {cvctMint.decimals}</span>
+                  <span>Backing: {cvctMint.backingMint.toBase58().slice(0, 8)}...</span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center gap-4 p-4 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                <div className="size-10 rounded-full bg-amber-500/20 flex items-center justify-center">
+                  <AlertCircle className="size-5 text-amber-600" />
+                </div>
+                <div>
+                  <p className="font-medium text-amber-900 dark:text-amber-100">
+                    No CVCT Mint Found
+                  </p>
+                  <p className="text-sm text-amber-700 dark:text-amber-200">
+                    Create a CVCT Mint to enable confidential token operations
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  <Label htmlFor="backing-mint">Backing SPL Token Mint Address</Label>
+                  <Input
+                    id="backing-mint"
+                    type="text"
+                    placeholder="Enter SPL token mint address (e.g., USDC, BONK)..."
+                    className="font-mono text-sm"
+                    value={backingMintAddress}
+                    onChange={(e) => setBackingMintAddress(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {testMintExists 
+                      ? "Prefilled with your VPT test token mint. You can change this to any SPL token mint address."
+                      : "Create your test mint in the sidebar faucet first, and it will auto-fill here."}
+                  </p>
+                </div>
+                <Button 
+                  className="w-full" 
+                  onClick={handleInitializeMint}
+                  disabled={initializingMint || !backingMintAddress}
+                >
+                  {initializingMint ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Plus className="size-4" />
+                  )}
+                  Create CVCT Mint
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       {/* CVCT Account Status */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>CVCT Account</CardTitle>
-              <CardDescription>Your confidential token account</CardDescription>
+              <CardTitle className="flex items-center gap-2">
+                <Wallet className="size-5" />
+                CVCT Account
+              </CardTitle>
+              <CardDescription>Your confidential token account for holding encrypted balances</CardDescription>
             </div>
             {!cvctAccountExists && cvctMintExists && (
               <Button 

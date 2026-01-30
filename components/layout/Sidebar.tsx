@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { FaucetCard } from "./FaucetCard";
+import { NETWORK } from "@/lib/constants";
 import {
   LayoutDashboard,
   Wallet,
@@ -93,13 +95,18 @@ export function Sidebar() {
         })}
       </nav>
 
+      {/* Test Faucet */}
+      <div className="px-3">
+        <FaucetCard />
+      </div>
+
       {/* Bottom section */}
       <div className="p-3 mt-auto">
         <Separator className="mb-3" />
         <div className="px-3 py-3 rounded-lg bg-sidebar-accent">
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="text-xs font-medium">
-              Devnet
+            <Badge variant="outline" className="text-xs font-medium capitalize">
+              {NETWORK}
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground mt-2">

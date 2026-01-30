@@ -42,3 +42,5 @@ export {
 } from "./useTransactionHistory";
 
 export { useSolBalance } from "./useSolBalance";
+
+export { useTestFaucet, TestFaucetProvider, type UseTestFaucetResult } from "./useTestFaucet";

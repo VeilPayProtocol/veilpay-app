@@ -90,6 +90,8 @@ export function buildInitializeCvctMintTx(
 export interface InitializeCvctAccountAccounts {
   owner: PublicKey;
   cvctMint: PublicKey;
+  /** Optional: allowance accounts for granting balance access */
+  remainingAccounts?: PublicKey[];
 }
 
 /**
@@ -98,7 +100,7 @@ export interface InitializeCvctAccountAccounts {
 export function createInitializeCvctAccountInstruction(
   accounts: InitializeCvctAccountAccounts
 ): TransactionInstruction {
-  const { owner, cvctMint } = accounts;
+  const { owner, cvctMint, remainingAccounts = [] } = accounts;
 
   // Derive CVCTAccount PDA
   const cvctAccount = deriveCvctAccountPda(cvctMint, owner);
@@ -109,6 +111,12 @@ export function createInitializeCvctAccountInstruction(
     { pubkey: owner, isSigner: true, isWritable: true },
     { pubkey: ids.system, isSigner: false, isWritable: false },
     { pubkey: ids.incoLightning, isSigner: false, isWritable: false },
+    // Add remaining accounts for allowance
+    ...remainingAccounts.map((pubkey, i) => ({
+      pubkey,
+      isSigner: false,
+      isWritable: i % 2 === 0, // Alternating: allowance (mut), address (readonly)
+    })),
   ];
 
   return buildInstruction(
@@ -136,6 +144,7 @@ export function buildInitializeCvctAccountTx(
 export interface DepositAndMintAccounts {
   user: PublicKey;
   cvctMint: PublicKey;
+  backingMint: PublicKey;
   userTokenAccount: PublicKey;
   /** Optional: allowance accounts for granting balance access */
   remainingAccounts?: PublicKey[];
@@ -152,12 +161,12 @@ export function createDepositAndMintInstruction(
   accounts: DepositAndMintAccounts,
   args: DepositAndMintArgs
 ): TransactionInstruction {
-  const { user, cvctMint, userTokenAccount, remainingAccounts = [] } = accounts;
+  const { user, cvctMint, backingMint, userTokenAccount, remainingAccounts = [] } = accounts;
 
   // Derive PDAs
   const vault = deriveVaultPda(cvctMint);
   const cvctAccount = deriveCvctAccountPda(cvctMint, user);
-  const vaultTokenAccount = deriveAta(vault.address, cvctMint); // Note: This should be backing mint
+  const vaultTokenAccount = deriveAta(vault.address, backingMint);
 
   const keys = [
     { pubkey: cvctMint, isSigner: false, isWritable: true },
@@ -205,6 +214,7 @@ export function buildDepositAndMintTx(
 export interface BurnAndWithdrawAccounts {
   user: PublicKey;
   cvctMint: PublicKey;
+  backingMint: PublicKey;
   userTokenAccount: PublicKey;
   /** Optional: allowance accounts for granting balance access */
   remainingAccounts?: PublicKey[];
@@ -223,12 +233,12 @@ export function createBurnAndWithdrawInstruction(
   accounts: BurnAndWithdrawAccounts,
   args: BurnAndWithdrawArgs
 ): TransactionInstruction {
-  const { user, cvctMint, userTokenAccount, remainingAccounts = [] } = accounts;
+  const { user, cvctMint, backingMint, userTokenAccount, remainingAccounts = [] } = accounts;
 
   // Derive PDAs
   const vault = deriveVaultPda(cvctMint);
   const cvctAccount = deriveCvctAccountPda(cvctMint, user);
-  const vaultTokenAccount = deriveAta(vault.address, cvctMint);
+  const vaultTokenAccount = deriveAta(vault.address, backingMint);
 
   const keys = [
     { pubkey: cvctMint, isSigner: false, isWritable: true },

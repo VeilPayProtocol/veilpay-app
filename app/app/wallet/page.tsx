@@ -31,7 +31,7 @@ import {
   Info,
   Sparkles,
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { PublicKey } from "@solana/web3.js";
 import {
   useCvctMint,
@@ -49,7 +49,9 @@ export default function WalletPage() {
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [transferAmount, setTransferAmount] = useState("");
   const [recipientAddress, setRecipientAddress] = useState("");
-  const [backingMintAddress, setBackingMintAddress] = useState(""); // Will be prefilled with user's VPT mint
+  const [backingMintAddress, setBackingMintAddress] = useState("");
+  const [customCvctMint, setCustomCvctMint] = useState("");
+  const [useCustomMint, setUseCustomMint] = useState(false);
 
   // Get user's test faucet state
   const { mintAddress: testMintAddress, mintExists: testMintExists } = useTestFaucet();
@@ -65,6 +67,18 @@ export default function WalletPage() {
     initializing: initializingMint,
   } = useCvctMint();
 
+  // Determine which mint to use for the account (Memoized to prevent infinite loops)
+  const effectiveCvctMint = useMemo(() => {
+    if (useCustomMint && customCvctMint) {
+      try {
+        return new PublicKey(customCvctMint);
+      } catch {
+        return null;
+      }
+    }
+    return cvctMintAddress;
+  }, [useCustomMint, customCvctMint, cvctMintAddress]);
+
   const {
     cvctAccount,
     cvctAccountAddress,
@@ -73,7 +87,7 @@ export default function WalletPage() {
     initialize: initializeCvctAccount,
     initializing: initializingAccount,
     refetch: refetchCvctAccount,
-  } = useCvctAccount(cvctMintAddress);
+  } = useCvctAccount(effectiveCvctMint);
 
   const {
     deposit,
@@ -127,18 +141,18 @@ export default function WalletPage() {
   };
 
   const handleInitializeAccount = async () => {
-    if (!cvctMintAddress) return;
-    await initializeCvctAccount(cvctMintAddress);
+    if (!effectiveCvctMint) return;
+    await initializeCvctAccount(effectiveCvctMint);
   };
 
   const handleDeposit = async () => {
-    if (!cvctMintAddress || !cvctMint || !depositAmount) return;
+    if (!effectiveCvctMint || !depositAmount) return;
     const amount = parseFloat(depositAmount);
     if (isNaN(amount) || amount <= 0) return;
 
     // Convert to smallest unit
-    const amountInSmallestUnit = Math.floor(amount * Math.pow(10, cvctMint.decimals));
-    await deposit(amountInSmallestUnit, cvctMintAddress, cvctMint.backingMint);
+    const amountInSmallestUnit = Math.floor(amount * Math.pow(10, cvctMint?.decimals || 6));
+    await deposit(amountInSmallestUnit, effectiveCvctMint!, cvctMint?.backingMint || effectiveCvctMint!); 
     setDepositAmount("");
     // Refresh account to show updated balance
     refetchCvctAccount();
@@ -146,12 +160,12 @@ export default function WalletPage() {
   };
 
   const handleWithdraw = async () => {
-    if (!cvctMintAddress || !cvctMint || !withdrawAmount) return;
+    if (!effectiveCvctMint || !withdrawAmount) return;
     const amount = parseFloat(withdrawAmount);
     if (isNaN(amount) || amount <= 0) return;
 
-    const amountInSmallestUnit = Math.floor(amount * Math.pow(10, cvctMint.decimals));
-    await withdraw(amountInSmallestUnit, cvctMintAddress, cvctMint.backingMint);
+    const amountInSmallestUnit = Math.floor(amount * Math.pow(10, cvctMint?.decimals || 6));
+    await withdraw(amountInSmallestUnit, effectiveCvctMint!, cvctMint?.backingMint || effectiveCvctMint!); 
     setWithdrawAmount("");
     // Refresh account to show updated balance
     refetchCvctAccount();
@@ -159,7 +173,7 @@ export default function WalletPage() {
   };
 
   const handleTransfer = async () => {
-    if (!cvctMintAddress || !recipientAddress || !transferAmount) return;
+    if (!effectiveCvctMint || !recipientAddress || !transferAmount) return;
     
     const amount = parseFloat(transferAmount);
     if (isNaN(amount) || amount <= 0) return;
@@ -174,7 +188,7 @@ export default function WalletPage() {
       );
       
       const plaintextAmount = Math.floor(amount * Math.pow(10, cvctMint?.decimals || 6));
-      await transfer(plaintextAmount, recipient, cvctMintAddress, ciphertextBytes);
+      await transfer(plaintextAmount, recipient, effectiveCvctMint!, ciphertextBytes);
       setTransferAmount("");
       setRecipientAddress("");
       // Refresh account to show updated balance
@@ -500,30 +514,87 @@ export default function WalletPage() {
               <div className="size-10 rounded-full bg-green-500/20 flex items-center justify-center">
                 <CheckCircle className="size-5 text-green-600" />
               </div>
-              <div>
+              <div className="flex-1 min-w-0">
                 <p className="font-medium text-green-900 dark:text-green-100">
                   CVCT Account Active
                 </p>
-                <p className="text-sm text-green-700 dark:text-green-200 font-mono">
-                  {cvctAccountAddress?.toBase58().slice(0, 24)}...
+                <p className="text-sm text-green-700 dark:text-green-200 font-mono truncate">
+                  {cvctAccountAddress?.toBase58()}
+                </p>
+                <p className="text-[10px] text-green-600/70 mt-1 font-mono">
+                  Mint: {effectiveCvctMint?.toBase58()}
                 </p>
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-4 p-4 rounded-lg bg-amber-500/10 border border-amber-500/20">
-              <div className="size-10 rounded-full bg-amber-500/20 flex items-center justify-center">
-                <AlertCircle className="size-5 text-amber-600" />
+            <div className="space-y-4">
+              <div className="flex items-center gap-4 p-4 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                <div className="size-10 rounded-full bg-amber-500/20 flex items-center justify-center">
+                  <AlertCircle className="size-5 text-amber-600" />
+                </div>
+                <div className="flex-1 text-sm">
+                  <p className="font-medium text-amber-900 dark:text-amber-100">
+                    No CVCT Account Found
+                  </p>
+                  <p className="text-amber-700 dark:text-amber-200">
+                    {effectiveCvctMint 
+                      ? `Ready to initialize account for ${useCustomMint ? "external" : "your"} mint.`
+                      : "Provide a CVCT Mint address below or create your own above."
+                    }
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="font-medium text-amber-900 dark:text-amber-100">
-                  No CVCT Account Found
-                </p>
-                <p className="text-sm text-amber-700 dark:text-amber-200">
-                  {cvctMintExists 
-                    ? "Initialize a CVCT account to start using confidential tokens"
-                    : "A CVCT Mint must exist before you can create an account"
-                  }
-                </p>
+
+              <div className="space-y-3 pt-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="custom-mint">
+                    {useCustomMint ? "External CVCT Mint" : "CVCT Mint Selection"}
+                  </Label>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="h-7 text-[10px] uppercase tracking-wider font-bold"
+                    onClick={() => {
+                      const next = !useCustomMint;
+                      setUseCustomMint(next);
+                      if (!next) setCustomCvctMint("");
+                    }}
+                  >
+                    {useCustomMint ? (cvctMintExists ? "Use My Mint" : "Cancel") : "Join External Mint"}
+                  </Button>
+                </div>
+                
+                {useCustomMint ? (
+                  <div className="space-y-2 animate-in fade-in slide-in-from-top-1">
+                    <Input
+                      id="custom-mint"
+                      placeholder="Enter CVCT Mint Address..."
+                      className="font-mono text-sm"
+                      value={customCvctMint}
+                      onChange={(e) => setCustomCvctMint(e.target.value)}
+                    />
+                    <p className="text-[10px] text-muted-foreground italic">
+                      Ask your administrator for the CVCT Mint address if you are joining an existing organization.
+                    </p>
+                  </div>
+                ) : cvctMintExists ? (
+                  <div className="p-3 rounded-md bg-muted/50 border border-border text-xs font-mono truncate">
+                    {cvctMintAddress?.toBase58()}
+                  </div>
+                ) : null}
+
+                <Button 
+                  className="w-full" 
+                  onClick={handleInitializeAccount}
+                  disabled={initializingAccount || !effectiveCvctMint}
+                >
+                  {initializingAccount ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Plus className="size-4" />
+                  )}
+                  {useCustomMint ? "Initialize External Account" : "Initialize My CVCT Account"}
+                </Button>
               </div>
             </div>
           )}

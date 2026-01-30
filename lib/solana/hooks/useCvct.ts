@@ -189,9 +189,6 @@ export function useCvctAccount(cvctMint: PublicKey | null): UseCvctAccountResult
 
   const refetch = useCallback(async () => {
     if (!publicKey || !cvctMint) {
-      setCvctAccount(null);
-      setCvctAccountAddress(null);
-      setExists(false);
       return;
     }
 
@@ -213,8 +210,14 @@ export function useCvctAccount(cvctMint: PublicKey | null): UseCvctAccountResult
   }, [connection, publicKey, cvctMint]);
 
   useEffect(() => {
-    refetch();
-  }, [refetch]);
+    if (publicKey && cvctMint) {
+      refetch();
+    } else {
+      setCvctAccount(null);
+      setCvctAccountAddress(null);
+      setExists(false);
+    }
+  }, [publicKey, cvctMint, refetch]);
 
   const initialize = useCallback(
     async (mint: PublicKey): Promise<TransactionResult> => {
@@ -225,13 +228,70 @@ export function useCvctAccount(cvctMint: PublicKey | null): UseCvctAccountResult
       setInitializing(true);
 
       try {
-        const tx = buildInitializeCvctAccountTx({
+        // Step 1: Build transaction for simulation (without allowance)
+        let tx = buildInitializeCvctAccountTx({
           owner: publicKey,
           cvctMint: mint,
         });
 
         const { blockhash, lastValidBlockHeight } =
           await connection.getLatestBlockhash("confirmed");
+
+        tx.recentBlockhash = blockhash;
+        tx.feePayer = publicKey;
+
+        // Step 2: Simulate to get the new handle
+        // We need to sign to simulate properly if instructions check signatures
+        // (Though for simulation we might only need fee payer)
+        // Note: simulateTransaction does not require the user to sign in the wallet UI usually,
+        // but wallet-adapter requires using the signed object or just assuming the wallet works.
+        // For read-only simulation we just need a valid tx object.
+        
+        // Find the index of the CVCT account in the transaction instructions
+        // The CVCT account is the 0th account in the instruction keys
+        const cvctAccountAddress = tx.instructions[0].keys[0].pubkey;
+
+        const simulation = await connection.simulateTransaction(tx, undefined, [cvctAccountAddress]);
+
+        if (simulation.value.err) {
+          throw new Error(`Simulation failed: ${JSON.stringify(simulation.value.err)}`);
+        }
+
+        let allowanceAddress: PublicKey | null = null;
+        
+        // Step 3: Extract handle and derive allowance PDA
+        if (simulation.value.accounts && simulation.value.accounts[0]) {
+          const data = Buffer.from(simulation.value.accounts[0].data[0], "base64");
+          
+          // CVCTAccount Layout:
+          // Discriminator: 8 bytes
+          // Owner: 32 bytes
+          // CvctMint: 32 bytes
+          // Balance: 16 bytes (Euint128 / handle) <- Offset 72
+          
+          if (data.length >= 88) {
+             const handleBytes = data.slice(72, 88); // 16 bytes
+             console.log("Simulated Handle Bytes:", handleBytes.toString("hex"));
+
+             // Derive allowance PDA directly from bytes
+             const { deriveAllowancePda } = await import("../pda");
+             const allowance = deriveAllowancePda(handleBytes, publicKey);
+             allowanceAddress = allowance.address;
+             console.log("Derived Allowance Address:", allowanceAddress.toString());
+          }
+        }
+
+        if (!allowanceAddress) {
+          throw new Error("Failed to extract handle from simulation");
+        }
+
+        // Step 4: Re-build transaction WITH allowance account
+        tx = buildInitializeCvctAccountTx({
+          owner: publicKey,
+          cvctMint: mint,
+          // Pass allowance and owner explicitly as remaining accounts
+          remainingAccounts: [allowanceAddress, publicKey],
+        });
 
         tx.recentBlockhash = blockhash;
         tx.feePayer = publicKey;
@@ -305,6 +365,7 @@ export function useCvctOperations(): UseCvctOperationsResult {
           {
             user: publicKey,
             cvctMint,
+            backingMint,
             userTokenAccount,
           },
           { amount }
@@ -356,6 +417,7 @@ export function useCvctOperations(): UseCvctOperationsResult {
           {
             user: publicKey,
             cvctMint,
+            backingMint,
             userTokenAccount,
           },
           { amount }

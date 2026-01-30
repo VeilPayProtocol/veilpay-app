@@ -407,6 +407,10 @@ export type CvctPayroll = {
     },
     {
       "name": "initializeCvctAccount",
+      "docs": [
+        "Initialize a CVCT account with encrypted zero balance",
+        "remaining_accounts: [allowance_account, owner_address] for granting balance access"
+      ],
       "discriminator": [
         98,
         239,

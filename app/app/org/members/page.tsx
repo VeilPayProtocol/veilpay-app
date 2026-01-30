@@ -64,6 +64,7 @@ import {
 } from "@/lib/solana/hooks";
 import { deriveCvctAccountPda, derivePayrollMemberPda } from "@/lib/solana/pda";
 import { formatLastPaid } from "@/lib/solana/discovery";
+import { encryptRate } from "@/lib/solana/encryption";
 
 export default function MembersPage() {
   const { connected, publicKey } = useWallet();
@@ -123,16 +124,10 @@ export default function MembersPage() {
         return;
       }
 
-      // Convert rate to smallest unit (assuming 6 decimals)
-      const rateInSmallestUnit = Math.floor(rate * 1_000_000);
+      // Encrypt the rate using Inco SDK
+      const { ciphertextBytes } = await encryptRate(rate);
 
-      // In production, this would be encrypted using @inco/solana-sdk
-      // For demo, we create a placeholder ciphertext
-      const rateCiphertext = new Uint8Array(
-        Buffer.from(rateInSmallestUnit.toString())
-      );
-
-      const result = await addMember(recipient, rateCiphertext);
+      const result = await addMember(recipient, ciphertextBytes);
       if (result.success) {
         setShowAddForm(false);
         setRecipientInput("");
@@ -140,8 +135,9 @@ export default function MembersPage() {
         // Refetch members to show the newly added member
         await refetchMembers();
       }
-    } catch {
-      toast.error("Invalid recipient address");
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err instanceof Error ? err.message : "Failed to add member");
     }
   };
 

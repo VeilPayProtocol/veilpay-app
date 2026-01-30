@@ -154,7 +154,10 @@ export async function decryptBalance(
   decimals: number = 6
 ): Promise<DecryptedBalance> {
   const result = await requestDecryption([handle], walletAddress, signMessage);
-  const rawValue = BigInt(result.plaintexts[0]);
+  const plaintext = result.plaintexts[0];
+  
+  // Handle both numeric strings and hex strings from Inco
+  const rawValue = parseIncoPlaintext(plaintext);
   
   return {
     rawValue,
@@ -181,7 +184,8 @@ export async function decryptBalances(
   const result = await requestDecryption(handles, walletAddress, signMessage);
   
   return result.plaintexts.map((plaintext, i) => {
-    const rawValue = BigInt(plaintext);
+    // Handle both numeric strings and hex strings from Inco
+    const rawValue = parseIncoPlaintext(plaintext);
     return {
       rawValue,
       formattedValue: formatDecryptedValue(rawValue, decimals),
@@ -195,15 +199,39 @@ export async function decryptBalances(
 // ============================================
 
 /**
+ * Parse plaintext value returned from Inco covalidator
+ * 
+ * The Inco covalidator can return values as:
+ * - Regular numeric strings: "12345"
+ * - Hex strings without prefix: "28d26cd575c89e97d59d71f7ff084737"
+ * 
+ * @param plaintext - The plaintext string from Inco
+ * @returns BigInt value
+ */
+export function parseIncoPlaintext(plaintext: string): bigint {
+  // If it's a valid decimal number (only digits), parse directly
+  if (/^\d+$/.test(plaintext)) {
+    return BigInt(plaintext);
+  }
+  
+  // Otherwise, treat as hex string and add 0x prefix
+  const cleanHex = plaintext.startsWith("0x") ? plaintext : `0x${plaintext}`;
+  return BigInt(cleanHex);
+}
+
+/**
  * Convert Euint128 (on-chain encrypted handle) to string handle for decryption
+ * 
+ * The Inco SDK expects handles as numeric strings (decimal) or hex with 0x prefix.
+ * It internally calls BigInt(handle), so we convert to decimal string format.
  * 
  * @param euint - The Euint128 value from on-chain account
  * @returns Handle string for use with decrypt function
  */
 export function euint128ToHandle(euint: Euint128): string {
   const bn = euint["0"];
-  // Convert BN to hex string (padded to 32 characters for u128)
-  return bn.toString("hex").padStart(32, "0");
+  // Convert BN to decimal string (Inco SDK calls BigInt() on this)
+  return bn.toString(10);
 }
 
 /**

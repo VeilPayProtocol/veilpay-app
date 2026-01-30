@@ -99,11 +99,12 @@ export function buildInstruction(
 /**
  * Serialize a u64 value to a buffer (little-endian)
  */
+/**
+ * Serialize a u64 value to a buffer (little-endian)
+ */
 export function serializeU64(value: number | BN): Buffer {
   const bn = BN.isBN(value) ? value : new BN(value);
-  const buffer = Buffer.alloc(8);
-  buffer.writeBigUInt64LE(BigInt(bn.toString()));
-  return buffer;
+  return bn.toArrayLike(Buffer, 'le', 8);
 }
 
 /**
@@ -111,9 +112,7 @@ export function serializeU64(value: number | BN): Buffer {
  */
 export function serializeI64(value: number | BN): Buffer {
   const bn = BN.isBN(value) ? value : new BN(value);
-  const buffer = Buffer.alloc(8);
-  buffer.writeBigInt64LE(BigInt(bn.toString()));
-  return buffer;
+  return bn.toArrayLike(Buffer, 'le', 8);
 }
 
 /**
@@ -127,8 +126,7 @@ export function serializeBool(value: boolean): Buffer {
  * Serialize bytes (Vec<u8>) with length prefix
  */
 export function serializeBytes(data: Uint8Array | Buffer): Buffer {
-  const length = Buffer.alloc(4);
-  length.writeUInt32LE(data.length);
+  const length = new BN(data.length).toArrayLike(Buffer, 'le', 4);
   return Buffer.concat([length, Buffer.from(data)]);
 }
 

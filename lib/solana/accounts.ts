@@ -52,8 +52,10 @@ function readEuint128(data: Buffer, offset: number): Euint128 {
  * Read an i64 from a buffer at offset
  */
 function readI64(data: Buffer, offset: number): BN {
-  const low = data.readBigInt64LE(offset);
-  return new BN(low.toString());
+  const bytes = data.subarray(offset, offset + 8);
+  // Safe parsing for browser compatibility (readBigInt64LE may be missing)
+  const be = Buffer.from(bytes).reverse();
+  return new BN(be);
 }
 
 /**

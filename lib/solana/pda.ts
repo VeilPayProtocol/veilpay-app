@@ -100,6 +100,34 @@ export const ASSOCIATED_TOKEN_PROGRAM_ID = new PublicKey(
   "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
 );
 
+import { INCO_LIGHTNING_ID } from "@/lib/constants";
+
+/**
+ * Derive the Inco Allowance PDA for a given handle and owner
+ * Seeds: [handle_le_bytes, allowed_address]
+ */
+export function deriveAllowancePda(handle: bigint | Uint8Array, owner: PublicKey): PdaInfo {
+  let handleBuffer: Buffer;
+
+  if (handle instanceof Uint8Array) {
+    handleBuffer = Buffer.from(handle);
+  } else {
+    // Convert BigInt handle to 16-byte LE buffer
+    handleBuffer = Buffer.alloc(16);
+    let h = handle;
+    for (let i = 0; i < 16; i++) {
+        handleBuffer[i] = Number(h & BigInt(0xff));
+        h = h >> BigInt(8);
+    }
+  }
+
+  const [address, bump] = PublicKey.findProgramAddressSync(
+    [handleBuffer, owner.toBuffer()],
+    INCO_LIGHTNING_ID
+  );
+  return { address, bump };
+}
+
 /**
  * Derive the Associated Token Account address
  */

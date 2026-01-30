@@ -31,9 +31,10 @@ import {
   CheckCircle,
   XCircle,
   Copy,
+  RefreshCw,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { WalletConnectPrompt } from "@/components/wallet/WalletConnectPrompt";
 import { toast } from "sonner";
 import {
@@ -70,7 +71,15 @@ export default function PayrollPage() {
     resuming,
     closing,
     refetch: refetchPayroll,
+    error: payrollError,
   } = usePayroll(orgAddress);
+
+  // Show errors
+  useEffect(() => {
+    if (payrollError) {
+      toast.error(payrollError);
+    }
+  }, [payrollError]);
 
   const handleCreatePayroll = async () => {
     const interval = parseInt(selectedInterval);
@@ -125,12 +134,17 @@ export default function PayrollPage() {
             Example application: Confidential payroll using CVCT
           </p>
         </div>
-        {orgExists && !payrollExists && (
-          <Button onClick={() => setShowCreateForm(true)}>
-            <Plus className="size-4" />
-            Create Payroll
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="icon" onClick={() => refetchPayroll()}>
+            <RefreshCw className={`size-4 ${payrollLoading ? "animate-spin" : ""}`} />
           </Button>
-        )}
+          {orgExists && !payrollExists && (
+            <Button onClick={() => setShowCreateForm(true)}>
+              <Plus className="size-4" />
+              Create Payroll
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Alert - No Org */}

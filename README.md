@@ -1,4 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# VeilPay - CVCT Protocol
+
+CVCT (Confidential Value Confidential Transfer) is a privacy-first token protocol on Solana using Fully Homomorphic Encryption (FHE).
+
+## What is CVCT?
+
+CVCT enables:
+
+- **Fully encrypted token balances** - Balances are never visible on-chain, even to validators
+- **Confidential transfers** - Transfer amounts remain encrypted throughout the transaction
+- **Programmable privacy** - Build privacy-preserving DeFi applications with encrypted state
+- **On-chain verification** - Verify correctness without revealing sensitive data
+
+## Example: VeilPay Payroll
+
+VeilPay Payroll demonstrates CVCT's capabilities by implementing a privacy-preserving payroll system where:
+
+- Salaries remain confidential
+- Headcount is not exposed
+- Compensation structures are private
+- Payments are auditable through selective disclosure
+
+## Technology Stack
+
+- **Solana** - High-performance blockchain
+- **Inco Network** - FHE coprocessor for encrypted computation
+- **Anchor** - Solana program framework
+- **Next.js 14** - Modern web framework
+- **TypeScript** - Type-safe development
 
 ## Getting Started
 
@@ -10,27 +38,62 @@ npm run dev
 yarn dev
 # or
 pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Architecture
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Figtree](https://fonts.google.com/specimen/Figtree).
+### CVCT Core Components
+
+1. **CVCT Mint** - Token mint with encrypted supply tracking
+2. **CVCT Account** - User account with encrypted balance
+3. **CVCT Vault** - Backing token storage for 1:1 redemption
+4. **FHE Operations** - Encrypted arithmetic via Inco Network
+
+### Payroll Example (Reference Implementation)
+
+Built on top of CVCT primitives:
+
+- **Organization** - On-chain entity management
+- **Payroll** - Payment schedule configuration
+- **Members** - Recipients with encrypted payment rates
+- **Treasury** - Organization's CVCT token pool
+
+## Documentation
+
+- [Quick Start Guide](QUICKSTART.md) - Get running in 5 minutes
+- [Testing Guide](TESTING.md) - Complete testing walkthrough
+
+## Use Cases
+
+CVCT can power various privacy-preserving applications:
+
+| Use Case | Description | Status |
+|----------|-------------|--------|
+| **Payroll** | Private compensation management | Reference Implementation |
+| **DeFi** | Confidential trading and lending | Coming Soon |
+| **Voting** | Private on-chain governance | Coming Soon |
+| **Auctions** | Sealed-bid auctions | Coming Soon |
+| **Gaming** | Hidden in-game economies | Coming Soon |
+
+## Key Addresses
+
+| Component | Address |
+|-----------|---------|
+| Program ID | `Sd92uPUtbHdnoRFmi6xCEsLVh4Yg3KYcNbGXeSJVL5R` |
+| Inco Lightning | `5sjEbPiqgZrYwR31ahR6Uk9wf5awoX61YGg7jExQSwaj` |
 
 ## Learn More
 
-To learn more about Next.js, take a look at the following resources:
+- [Solana Documentation](https://docs.solana.com/)
+- [Inco Network](https://inco.org/)
+- [Next.js Documentation](https://nextjs.org/docs)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Contributing
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+This project is under active development as part of the Solana Privacy Hackathon.
 
-## Deploy on Vercel
+## License
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT

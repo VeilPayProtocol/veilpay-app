@@ -9,7 +9,9 @@ import { useEffect, useState } from "react";
 
 const navLinks = [
   { name: "Home", href: "#" },
+  { name: "CVCT Protocol", href: "#cvct-protocol" },
   { name: "How it works", href: "#how-it-works" },
+  // { name: "Use Cases", href: "#use-cases" },
 ];
 
 export function LandingHeader() {

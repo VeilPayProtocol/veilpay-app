@@ -13,8 +13,8 @@ export function Status() {
 
         <div className="space-y-4">
           <p className="text-lg md:text-xl font-medium">
-            VeilPay is currently under active development as part of the Solana
-            Privacy Hackathon.
+            CVCT is currently under active development as part of the Solana
+            Privacy Hackathon. VeilPay Payroll is our reference implementation.
           </p>
           <Badge variant="secondary" className="font-mono text-xs">
             Experimental software. Not production-ready.

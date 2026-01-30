@@ -49,17 +49,18 @@ export function Hero() {
           <Badge
             variant="outline"
             className="mb-6 font-mono text-xs tracking-wider bg-background/80 backdrop-blur-sm">
-            SOLANA PROTOCOL
+            CONFIDENTIAL TOKEN PROTOCOL
           </Badge>
 
           <h1 className="text-4xl md:text-6xl lg:text-7xl font-semibold tracking-tight leading-[1.1] mb-8">
-            Privacy-first, compliant payroll protocol on Solana
+            Privacy-first confidential tokens on Solana with FHE
           </h1>
 
           <p className="text-lg md:text-xl text-muted-foreground max-w-2xl leading-relaxed mb-8">
-            VeilPay enables organizations to run on-chain payroll without
-            exposing salaries, headcount, or internal compensation structure —
-            while remaining auditable through selective disclosure.
+            CVCT (Confidential Value Confidential Transfer) enables fully
+            encrypted token balances and transfers on Solana using FHE. Build
+            privacy-preserving applications without compromising on-chain
+            verifiability.
           </p>
 
           <div className="flex gap-4">

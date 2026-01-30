@@ -4,9 +4,9 @@ import { Section } from "@/components/ui/Section";
 import { Separator } from "@/components/ui/separator";
 
 const audience = [
-  "DAOs and on-chain organizations",
-  "Crypto-native startups",
-  "Teams requiring payroll privacy without regulatory risk",
+  "Privacy-preserving DeFi applications",
+  "Confidential payment systems and payroll",
+  "On-chain organizations requiring financial privacy",
 ];
 
 export function DesignedFor() {
@@ -15,7 +15,7 @@ export function DesignedFor() {
       <div className="md:flex md:justify-between md:items-start">
         <div className="md:w-1/3 mb-10 md:mb-0">
           <h2 className="text-3xl font-semibold tracking-tight">
-            Designed for
+            Built for
           </h2>
         </div>
 

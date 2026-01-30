@@ -8,15 +8,15 @@ import { Eye, Unlock, ShieldAlert } from "lucide-react";
 const problems = [
   {
     icon: Eye,
-    text: "Salaries are fully visible on-chain",
+    text: "Token balances are fully visible on-chain",
   },
   {
     icon: Unlock,
-    text: "Headcount and compensation structure are exposed",
+    text: "Transaction amounts are publicly exposed",
   },
   {
     icon: ShieldAlert,
-    text: "Existing solutions sacrifice privacy or compliance",
+    text: "Financial privacy requires off-chain or centralized solutions",
   },
 ];
 
@@ -26,7 +26,7 @@ export function Problem() {
       <div className="grid md:grid-cols-2 gap-12 items-center">
         <div>
           <h2 className="text-3xl md:text-4xl font-semibold mb-6 tracking-tight">
-            Public blockchains leak payroll data.
+            Public blockchains leak sensitive financial data.
           </h2>
         </div>
 

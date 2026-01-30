@@ -4,9 +4,9 @@ import { Section } from "@/components/ui/Section";
 import { motion } from "framer-motion";
 
 const solutions = [
-  "Confidential payroll execution using encrypted token transfers",
-  "Zero-knowledge proofs to verify payroll correctness",
-  "Selective disclosure for auditors and regulators",
+  "Fully encrypted token balances using Inco FHE",
+  "Confidential transfers with encrypted amounts",
+  "Programmable privacy with selective disclosure",
 ];
 
 export function Solution() {
@@ -14,7 +14,7 @@ export function Solution() {
     <Section id="how-it-works">
       <div className="max-w-3xl">
         <h2 className="text-3xl md:text-4xl font-semibold mb-12 tracking-tight">
-          How VeilPay works
+          How CVCT works
         </h2>
 
         <div className="space-y-8">

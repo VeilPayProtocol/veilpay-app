@@ -14,7 +14,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Separator } from "@/components/ui/separator";
 import {
   Wallet,
   ArrowDownToLine,
@@ -24,10 +23,148 @@ import {
   Plus,
   RefreshCw,
   AlertCircle,
+  CheckCircle,
+  Loader2,
+  Eye,
+  EyeOff,
+  Coins,
 } from "lucide-react";
+import { useState } from "react";
+import { PublicKey } from "@solana/web3.js";
+import {
+  useCvctMint,
+  useCvctAccount,
+  useCvctOperations,
+  useBalanceDecryption,
+  useSolBalance,
+} from "@/lib/solana/hooks";
+import { encryptAmount } from "@/lib/solana/encryption";
 
 export default function WalletPage() {
   const { connected, publicKey } = useWallet();
+  const [depositAmount, setDepositAmount] = useState("");
+  const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [transferAmount, setTransferAmount] = useState("");
+  const [recipientAddress, setRecipientAddress] = useState("");
+
+  // Use the CVCT hooks
+  const {
+    cvctMint,
+    cvctMintAddress,
+    exists: cvctMintExists,
+    loading: cvctMintLoading,
+    refetch: refetchCvctMint,
+  } = useCvctMint();
+
+  const {
+    cvctAccount,
+    cvctAccountAddress,
+    exists: cvctAccountExists,
+    loading: cvctAccountLoading,
+    initialize: initializeCvctAccount,
+    initializing: initializingAccount,
+    refetch: refetchCvctAccount,
+  } = useCvctAccount(cvctMintAddress);
+
+  const {
+    deposit,
+    withdraw,
+    transfer,
+    depositing,
+    withdrawing,
+    transferring,
+  } = useCvctOperations();
+
+  // Balance decryption hook
+  const {
+    formattedBalance,
+    isDecrypted,
+    decrypting,
+    decrypt: decryptBalance,
+    clear: clearDecryption,
+    error: decryptError,
+  } = useBalanceDecryption(cvctAccount, cvctMint?.decimals || 6);
+
+  // SOL balance hook
+  const {
+    formattedBalance: solBalance,
+    loading: solLoading,
+    refetch: refetchSol,
+  } = useSolBalance();
+
+  const handleInitializeAccount = async () => {
+    if (!cvctMintAddress) return;
+    await initializeCvctAccount(cvctMintAddress);
+  };
+
+  const handleDeposit = async () => {
+    if (!cvctMintAddress || !cvctMint || !depositAmount) return;
+    const amount = parseFloat(depositAmount);
+    if (isNaN(amount) || amount <= 0) return;
+
+    // Convert to smallest unit
+    const amountInSmallestUnit = Math.floor(amount * Math.pow(10, cvctMint.decimals));
+    await deposit(amountInSmallestUnit, cvctMintAddress, cvctMint.backingMint);
+    setDepositAmount("");
+    // Refresh account to show updated balance
+    refetchCvctAccount();
+    clearDecryption();
+  };
+
+  const handleWithdraw = async () => {
+    if (!cvctMintAddress || !cvctMint || !withdrawAmount) return;
+    const amount = parseFloat(withdrawAmount);
+    if (isNaN(amount) || amount <= 0) return;
+
+    const amountInSmallestUnit = Math.floor(amount * Math.pow(10, cvctMint.decimals));
+    await withdraw(amountInSmallestUnit, cvctMintAddress, cvctMint.backingMint);
+    setWithdrawAmount("");
+    // Refresh account to show updated balance
+    refetchCvctAccount();
+    clearDecryption();
+  };
+
+  const handleTransfer = async () => {
+    if (!cvctMintAddress || !recipientAddress || !transferAmount) return;
+    
+    const amount = parseFloat(transferAmount);
+    if (isNaN(amount) || amount <= 0) return;
+
+    try {
+      const recipient = new PublicKey(recipientAddress);
+      
+      // Encrypt the amount using Inco SDK
+      const { ciphertextBytes } = await encryptAmount(
+        amount,
+        cvctMint?.decimals || 6
+      );
+      
+      const plaintextAmount = Math.floor(amount * Math.pow(10, cvctMint?.decimals || 6));
+      await transfer(plaintextAmount, recipient, cvctMintAddress, ciphertextBytes);
+      setTransferAmount("");
+      setRecipientAddress("");
+      // Refresh account to show updated balance
+      refetchCvctAccount();
+      clearDecryption();
+    } catch {
+      // Invalid address or encryption failed
+    }
+  };
+
+  const handleRefresh = () => {
+    refetchCvctMint();
+    refetchCvctAccount();
+    refetchSol();
+    clearDecryption();
+  };
+
+  const handleDecryptBalance = () => {
+    if (isDecrypted) {
+      clearDecryption();
+    } else {
+      decryptBalance();
+    }
+  };
 
   if (!connected) {
     return (
@@ -38,24 +175,47 @@ export default function WalletPage() {
     );
   }
 
+  const isLoading = cvctMintLoading || cvctAccountLoading;
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Wallet</h1>
+          <h1 className="text-2xl font-semibold">CVCT Wallet</h1>
           <p className="text-muted-foreground mt-1">
-            Manage your confidential CVCT tokens
+            Manage your confidential value tokens
           </p>
         </div>
-        <Button variant="outline" size="sm">
-          <RefreshCw className="size-4" />
+        <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isLoading}>
+          <RefreshCw className={`size-4 ${isLoading ? "animate-spin" : ""}`} />
           Refresh
         </Button>
       </div>
 
       {/* Balance Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* SOL Balance Card */}
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between mb-4">
+              <span className="text-muted-foreground text-sm font-medium">
+                SOL Balance
+              </span>
+              <Coins className="size-5 text-muted-foreground" />
+            </div>
+            <div className="text-4xl font-bold mb-2">
+              {solLoading ? (
+                <Loader2 className="size-8 animate-spin" />
+              ) : (
+                <span>{solBalance}</span>
+              )}
+            </div>
+            <p className="text-muted-foreground text-sm">
+              Native Solana balance
+            </p>
+          </CardContent>
+        </Card>
         <Card className="bg-primary text-primary-foreground border-0">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-4">
@@ -65,18 +225,47 @@ export default function WalletPage() {
               <Shield className="size-5 text-primary-foreground/50" />
             </div>
             <div className="text-4xl font-bold mb-2">
-              <span className="opacity-50">●●●●●●</span>
+              {cvctAccountExists ? (
+                isDecrypted ? (
+                  <span>{formattedBalance}</span>
+                ) : (
+                  <span className="opacity-50">●●●●●●</span>
+                )
+              ) : (
+                <span className="text-2xl opacity-50">No Account</span>
+              )}
             </div>
             <p className="text-primary-foreground/60 text-sm">
-              Encrypted balance • Decryption required
+              {cvctAccountExists 
+                ? isDecrypted 
+                  ? "Decrypted balance shown"
+                  : "Encrypted balance • Decryption required"
+                : "Initialize account to view balance"
+              }
             </p>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="mt-4"
-            >
-              Decrypt Balance
-            </Button>
+            {cvctAccountExists && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="mt-4"
+                onClick={handleDecryptBalance}
+                disabled={decrypting}
+              >
+                {decrypting ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : isDecrypted ? (
+                  <EyeOff className="size-4" />
+                ) : (
+                  <Eye className="size-4" />
+                )}
+                {isDecrypted ? "Hide Balance" : "Decrypt Balance"}
+              </Button>
+            )}
+            {decryptError && (
+              <p className="text-destructive-foreground text-xs mt-2">
+                {decryptError}
+              </p>
+            )}
           </CardContent>
         </Card>
 
@@ -84,14 +273,26 @@ export default function WalletPage() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-4">
               <span className="text-muted-foreground text-sm font-medium">
-                SOL Balance
+                CVCT Mint
               </span>
-              <Badge variant="outline">Native</Badge>
+              <Badge variant={cvctMintExists ? "default" : "outline"}>
+                {cvctMintExists ? "Active" : "Not Found"}
+              </Badge>
             </div>
-            <div className="text-4xl font-bold mb-2">0.00</div>
-            <p className="text-muted-foreground text-sm">
-              Available for transactions
-            </p>
+            {cvctMintExists && cvctMint ? (
+              <>
+                <div className="text-sm font-mono text-muted-foreground mb-2 truncate">
+                  {cvctMintAddress?.toBase58().slice(0, 20)}...
+                </div>
+                <p className="text-muted-foreground text-sm">
+                  Decimals: {cvctMint.decimals}
+                </p>
+              </>
+            ) : (
+              <p className="text-muted-foreground text-sm">
+                No CVCT mint found for your wallet
+              </p>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -104,26 +305,55 @@ export default function WalletPage() {
               <CardTitle>CVCT Account</CardTitle>
               <CardDescription>Your confidential token account</CardDescription>
             </div>
-            <Button size="sm">
-              <Plus className="size-4" />
-              Initialize Account
-            </Button>
+            {!cvctAccountExists && cvctMintExists && (
+              <Button 
+                size="sm" 
+                onClick={handleInitializeAccount}
+                disabled={initializingAccount}
+              >
+                {initializingAccount ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Plus className="size-4" />
+                )}
+                Initialize Account
+              </Button>
+            )}
           </div>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center gap-4 p-4 rounded-lg bg-amber-500/10 border border-amber-500/20">
-            <div className="size-10 rounded-full bg-amber-500/20 flex items-center justify-center">
-              <AlertCircle className="size-5 text-amber-600" />
+          {cvctAccountExists ? (
+            <div className="flex items-center gap-4 p-4 rounded-lg bg-green-500/10 border border-green-500/20">
+              <div className="size-10 rounded-full bg-green-500/20 flex items-center justify-center">
+                <CheckCircle className="size-5 text-green-600" />
+              </div>
+              <div>
+                <p className="font-medium text-green-900 dark:text-green-100">
+                  CVCT Account Active
+                </p>
+                <p className="text-sm text-green-700 dark:text-green-200 font-mono">
+                  {cvctAccountAddress?.toBase58().slice(0, 24)}...
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="font-medium text-amber-900 dark:text-amber-100">
-                No CVCT Account Found
-              </p>
-              <p className="text-sm text-amber-700 dark:text-amber-200">
-                Initialize a CVCT account to start using confidential tokens
-              </p>
+          ) : (
+            <div className="flex items-center gap-4 p-4 rounded-lg bg-amber-500/10 border border-amber-500/20">
+              <div className="size-10 rounded-full bg-amber-500/20 flex items-center justify-center">
+                <AlertCircle className="size-5 text-amber-600" />
+              </div>
+              <div>
+                <p className="font-medium text-amber-900 dark:text-amber-100">
+                  No CVCT Account Found
+                </p>
+                <p className="text-sm text-amber-700 dark:text-amber-200">
+                  {cvctMintExists 
+                    ? "Initialize a CVCT account to start using confidential tokens"
+                    : "A CVCT Mint must exist before you can create an account"
+                  }
+                </p>
+              </div>
             </div>
-          </div>
+          )}
         </CardContent>
       </Card>
 
@@ -157,13 +387,24 @@ export default function WalletPage() {
                   type="number"
                   placeholder="0.00"
                   className="text-lg h-12"
+                  value={depositAmount}
+                  onChange={(e) => setDepositAmount(e.target.value)}
                 />
               </div>
               <p className="text-sm text-muted-foreground">
-                Deposit SPL tokens to mint equivalent CVCT (encrypted) tokens.
+                Mint CVCT by depositing SPL tokens. Balance is fully encrypted.
               </p>
-              <Button className="w-full" size="lg" disabled>
-                <ArrowDownToLine className="size-4" />
+              <Button 
+                className="w-full" 
+                size="lg" 
+                disabled={!cvctAccountExists || depositing || !depositAmount}
+                onClick={handleDeposit}
+              >
+                {depositing ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <ArrowDownToLine className="size-4" />
+                )}
                 Deposit & Mint CVCT
               </Button>
             </TabsContent>
@@ -176,14 +417,24 @@ export default function WalletPage() {
                   type="number"
                   placeholder="0.00"
                   className="text-lg h-12"
+                  value={withdrawAmount}
+                  onChange={(e) => setWithdrawAmount(e.target.value)}
                 />
               </div>
               <p className="text-sm text-muted-foreground">
-                Burn CVCT tokens and withdraw equivalent SPL tokens from the
-                vault.
+                Burn CVCT and withdraw SPL tokens. Privacy preserved throughout.
               </p>
-              <Button className="w-full" size="lg" disabled>
-                <ArrowUpFromLine className="size-4" />
+              <Button 
+                className="w-full" 
+                size="lg" 
+                disabled={!cvctAccountExists || withdrawing || !withdrawAmount}
+                onClick={handleWithdraw}
+              >
+                {withdrawing ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <ArrowUpFromLine className="size-4" />
+                )}
                 Burn & Withdraw
               </Button>
             </TabsContent>
@@ -196,6 +447,8 @@ export default function WalletPage() {
                   type="text"
                   placeholder="Enter Solana address..."
                   className="font-mono text-sm"
+                  value={recipientAddress}
+                  onChange={(e) => setRecipientAddress(e.target.value)}
                 />
               </div>
               <div className="space-y-2">
@@ -205,14 +458,27 @@ export default function WalletPage() {
                   type="number"
                   placeholder="0.00"
                   className="text-lg h-12"
+                  value={transferAmount}
+                  onChange={(e) => setTransferAmount(e.target.value)}
                 />
               </div>
-              <p className="text-sm text-muted-foreground">
-                Transfer CVCT tokens confidentially. Amount will be encrypted
-                on-chain.
-              </p>
-              <Button className="w-full" size="lg" disabled>
-                <Send className="size-4" />
+              <div className="flex items-center gap-2 p-3 rounded-lg bg-muted">
+                <Shield className="size-4 text-primary" />
+                <p className="text-sm text-muted-foreground">
+                  Send confidential transfers with encrypted amounts using FHE.
+                </p>
+              </div>
+              <Button 
+                className="w-full" 
+                size="lg" 
+                disabled={!cvctAccountExists || transferring || !transferAmount || !recipientAddress}
+                onClick={handleTransfer}
+              >
+                {transferring ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Send className="size-4" />
+                )}
                 Send Confidential Transfer
               </Button>
             </TabsContent>
